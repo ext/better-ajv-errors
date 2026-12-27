@@ -12,12 +12,12 @@ const colors = {
 	bold: (text) => `<bold>${text}</intensity>`,
 };
 
-function ajv8() {
-	return new Ajv8();
+function ajv8(options) {
+	return new Ajv8(options);
 }
 
-function latest() {
-	return new Ajv();
+function latest(options) {
+	return new Ajv(options);
 }
 
 describe.each([
@@ -52,6 +52,25 @@ describe.each([
 			colors: colors,
 		});
 		expect(res).toMatchSnapshot();
+	});
+
+	it("should report an enum error alongside a type error on another property", () => {
+		const schema = {
+			type: "object",
+			properties: {
+				mystring: { type: "string" },
+				_responseFormat: { enum: [".json", ".csv"] },
+			},
+		};
+		const data = { mystring: 42, _responseFormat: ".jsn" };
+		const validate = getAjvInstance({ allErrors: true }).compile(schema);
+		expect(validate(data)).toBe(false);
+
+		const errors = betterAjvErrors(schema, data, validate.errors, { format: "js" });
+		expect(errors).toMatchObject([
+			{ path: "/mystring", error: expect.stringContaining("must be string") },
+			{ path: "/_responseFormat", error: expect.stringContaining(".json, .csv") },
+		]);
 	});
 
 	it("should output proper error for enumeration", async () => {
