@@ -1,12 +1,10 @@
 import {
 	getChildren,
 	getErrors,
-	getSiblings,
 	isAnyOfError,
 	isEnumError,
 	isRequiredError,
 	concatAll,
-	notUndefined,
 } from "./utils";
 import {
 	AdditionalPropValidationError,
@@ -38,7 +36,7 @@ export function makeTree(ajvErrors = []) {
 	return root;
 }
 
-export function filterRedundantErrors(root, parent, key) {
+export function filterRedundantErrors(root) {
 	/**
 	 * If there is a `required` error then we can just skip everythig else.
 	 * And, also `required` should have more priority than `anyOf`. @see #8
@@ -63,26 +61,7 @@ export function filterRedundantErrors(root, parent, key) {
 		}
 	}
 
-	/**
-	 * If all errors are `enum` and siblings have any error then we can safely
-	 * ignore the node.
-	 *
-	 * **CAUTION**
-	 * Need explicit `root.errors` check because `[].every(fn) === true`
-	 * https://en.wikipedia.org/wiki/Vacuous_truth#Vacuous_truths_in_mathematics
-	 */
-	if (root.errors && root.errors.length && getErrors(root).every(isEnumError)) {
-		if (
-			getSiblings(parent)(root)
-				// Remove any reference which becomes `undefined` later
-				.filter(notUndefined)
-				.some(getErrors)
-		) {
-			delete parent.children[key];
-		}
-	}
-
-	Object.entries(root.children).forEach(([key, child]) => filterRedundantErrors(child, root, key));
+	getChildren(root).forEach(filterRedundantErrors);
 }
 
 export function createErrorInstances(root, options) {

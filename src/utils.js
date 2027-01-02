@@ -1,10 +1,4 @@
-// Basic
-const eq = (x) => (y) => x === y;
-const not = (fn) => (x) => !fn(x);
-
 const getValues = (o) => Object.values(o);
-
-export const notUndefined = (x) => x !== undefined;
 
 // Error
 const isXError = (x) => (error) => error.keyword === x;
@@ -20,7 +14,5 @@ export const getErrors = (node) =>
 
 // Node
 export const getChildren = (node) => (node && getValues(node.children)) || [];
-
-export const getSiblings = (parent) => (node) => getChildren(parent).filter(not(eq(node)));
 
 export const concatAll = (xs) => (ys) => ys.reduce((zs, z) => zs.concat(z), xs);

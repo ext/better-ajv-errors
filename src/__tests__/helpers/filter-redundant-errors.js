@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { filterRedundantErrors } from "../../helpers";
+import { filterRedundantErrors, makeTree } from "../../helpers";
 
 describe("filterRedundantErrors", () => {
 	it("should prioritize required", async () => {
@@ -145,7 +145,18 @@ describe("filterRedundantErrors", () => {
     `);
 	});
 
-	it("should handle enum - sibling", async () => {
+	it("should keep enum errors for distinct properties", () => {
+		const errors = [
+			{ instancePath: "/first", keyword: "enum" },
+			{ instancePath: "/second", keyword: "enum" },
+		];
+		const tree = makeTree(errors);
+		filterRedundantErrors(tree);
+		expect(tree.children["/first"].errors).toEqual([errors[0]]);
+		expect(tree.children["/second"].errors).toEqual([errors[1]]);
+	});
+
+	it("should keep enum errors alongside a sibling error", async () => {
 		const tree = {
 			children: {
 				a1: {
@@ -173,6 +184,17 @@ describe("filterRedundantErrors", () => {
 		expect(tree).toMatchInlineSnapshot(`
       {
         "children": {
+          "a1": {
+            "children": {},
+            "errors": [
+              {
+                "keyword": "enum",
+              },
+              {
+                "keyword": "enum",
+              },
+            ],
+          },
           "a2": {
             "children": {},
             "errors": [
@@ -186,7 +208,7 @@ describe("filterRedundantErrors", () => {
     `);
 	});
 
-	it("should handle enum - sibling with nested error", async () => {
+	it("should keep enum errors alongside a nested sibling error", async () => {
 		const tree = {
 			children: {
 				a1: {
@@ -231,6 +253,17 @@ describe("filterRedundantErrors", () => {
               },
             },
             "errors": [],
+          },
+          "a2": {
+            "children": {},
+            "errors": [
+              {
+                "keyword": "enum",
+              },
+              {
+                "keyword": "enum",
+              },
+            ],
           },
         },
       }
